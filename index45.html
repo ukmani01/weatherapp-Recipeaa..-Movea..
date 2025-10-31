@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Local Recipe App — React (No Build Tools)</title>
+
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+    <style>
+      body { font-family: Arial, sans-serif; padding: 20px; background: #f9f9f9; }
+      input { padding: 8px; width: 100%; margin-bottom: 15px; border-radius: 6px; border: 1px solid #ccc; }
+      .card { border: 1px solid #ddd; padding: 10px; border-radius: 6px; margin-bottom: 10px; background: #fff; }
+      .card:hover { background: #f1f1f1; cursor: pointer; }
+    </style>
+  </head>
+  <body>
+    <h1>🍲 Local Recipe App</h1>
+    <div id="root"></div>
+
+    <script type="text/babel">
+      const recipes = [
+        { id: 1, name: "Pasta", description: "Delicious Italian pasta with tomato sauce." },
+        { id: 2, name: "Pizza", description: "Cheesy pizza with fresh toppings." },
+        { id: 3, name: "Salad", description: "Healthy green salad with olive oil." },
+        { id: 4, name: "Soup", description: "Warm vegetable soup for winter." }
+      ];
+
+      function App() {
+        const [search, setSearch] = React.useState("");
+        const [filtered, setFiltered] = React.useState([]);
+        const typingTimeout = React.useRef(null);
+
+        const handleChange = (e) => {
+          const value = e.target.value;
+          setSearch(value);
+
+          if (typingTimeout.current) {
+            clearTimeout(typingTimeout.current);
+          }
+
+          typingTimeout.current = setTimeout(() => {
+            const result = recipes.filter((r) =>
+              r.name.toLowerCase().includes(value.toLowerCase())
+            );
+            setFiltered(result);
+          }, );
+        };
+
+        return (
+          <div>
+            <input 
+              type="text" 
+              placeholder="Type recipe name..." 
+              value={search} 
+              onChange={handleChange} 
+            />
+
+            {filtered.map((recipe) => (
+              <div key={recipe.id} className="card">
+                <h2>{recipe.name}</h2>
+                <p>{recipe.description}</p>
+              </div>
+            ))}
+          </div>
+        );
+      }
+
+      ReactDOM.createRoot(document.getElementById("root")).render(<App />);
+    </script>
+  </body>
+</html>

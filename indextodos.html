@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Weather App (Pure React)</title>
+
+  <script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+  <script src="https://unpkg.com/babel-standalone@6/babel.min.js"></script>
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <style>
+    body {
+      background: linear-gradient(135deg, #4facfe, #00f2fe);
+      font-family: 'Poppins', sans-serif;
+    }
+
+    input::placeholder {
+      color: #9ca3af;
+    }
+
+    .weather-card {
+      backdrop-filter: blur(10px);
+      background: rgba(255, 255, 255, 0.85);
+      transition: all 0.3s ease;
+    }
+
+    .weather-card:hover {
+      transform: translateY(-5px);
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+    }
+  </style>
+</head>
+
+<body class="bg-cover bg-center min-h-screen flex items-center justify-center">
+  <div id="root" class="w-full max-w-md p-4"></div>
+
+  <script type="text/babel">
+    function WeatherApp() {
+      const [city, setCity] = React.useState("");
+      const [weather, setWeather] = React.useState(null);
+      const Apikey = "b0922f0eb57281807e13f8848829f59a";
+
+      const getwether = async () => {
+        try {
+          const res = await fetch(
+            `https://api.openweathermap.org/data/2.5/weather?q=${city}&appid=${Apikey}&units=metric`
+          );
+          const data = await res.json();
+
+          if (data.cod === 200) {
+            setWeather(data);
+          } else {
+            setWeather(null);
+            alert("City not found");
+          }
+        } catch (err) {
+          console.log(err);
+        }
+      };
+
+      return (
+        <div class="weather-card rounded-2xl shadow-xl p-8 text-center max-w-sm w-full">
+          <h2 class="text-3xl font-bold text-blue-700 mb-6 tracking-wide">
+            🌤 Simple Weather App
+          </h2>
+
+          <div class="flex gap-2 mb-5">
+            <input
+              type="text"
+              value={city}
+              onChange={(e) => setCity(e.target.value)}
+              placeholder="Enter city name"
+              class="flex-1 px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-400 outline-none"
+            />
+            <button
+              onClick={getwether}
+              class="bg-blue-500 text-white px-4 py-2 rounded-lg hover:bg-blue-600 transition"
+            >
+              Get
+            </button>
+          </div>
+
+          {weather && (
+            <div class="mt-4 bg-blue-50 rounded-2xl p-5 shadow-inner">
+              <h3 class="text-2xl font-semibold text-gray-800">
+                {weather.name}, {weather.sys.country}
+              </h3>
+              <h1 class="text-xl mt-2 text-blue-700 font-medium">
+                🌡 Temperature: {weather.main.temp}°C
+              </h1>
+              <p class="text-gray-600 capitalize">
+                {weather.weather[0].description}
+              </p>
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    ReactDOM.createRoot(document.getElementById("root")).render(<WeatherApp />);
+  </script>
+</body>
+</html>

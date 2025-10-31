@@ -1,0 +1,173 @@
+
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Movie Search App — Pure React</title>
+    <style>
+      :root{font-family: Inter, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial;}
+      body{margin:0;background:#f5f7fb;color:#0f172a}
+      .container{max-width:980px;margin:32px auto;padding:20px}
+      header{display:flex;gap:12px;align-items:center;margin-bottom:18px}
+      h1{font-size:20px;margin:0}
+      .search-bar{display:flex;gap:8px;width:100%}
+      input[type="search"]{flex:1;padding:10px 12px;border-radius:8px;border:1px solid #d1d5db;font-size:16px}
+      button{padding:10px 14px;border-radius:8px;border:0;background:#2563eb;color:white;font-weight:600;cursor:pointer}
+      .results{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px;margin-top:18px}
+      .card{background:white;padding:10px;border-radius:10px;box-shadow:0 6px 18px rgba(15,23,42,0.06);display:flex;flex-direction:column;align-items:center;text-align:center}
+      .poster{width:100%;height:230px;object-fit:cover;border-radius:6px;margin-bottom:8px;background:linear-gradient(180deg,#e2e8f0,#cbd5e1)}
+      .meta{font-size:14px;color:#334155}
+      .small{font-size:12px;color:#64748b}
+      .footer{margin-top:18px;display:flex;justify-content:space-between;align-items:center}
+      .page-controls{display:flex;gap:8px}
+      .hint{font-size:13px;color:#475569}
+      @media (max-width:520px){.poster{height:180px}}
+    </style>
+  </head>
+  <body>
+    <div id="root"></div>
+
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    <script src="https://unpkg.com/axios/dist/axios.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+    <script type="text/babel">
+    const { useState, useEffect, useRef } = React;
+
+    const OMDB_API_KEY = '';
+
+    function useDebounce(value, delay = 500) {
+      const [debounced, setDebounced] = useState(value);
+      useEffect(() => {
+        const t = setTimeout(() => setDebounced(value), delay);
+        return () => clearTimeout(t);
+      }, [value, delay]);
+      return debounced;
+    }
+
+    function App(){
+      const [query, setQuery] = useState('');
+      const debouncedQuery = useDebounce(query, 500);
+      const [results, setResults] = useState([]);
+      const [loading, setLoading] = useState(false);
+      const [error, setError] = useState(null);
+      const [page, setPage] = useState(1);
+      const totalResultsRef = useRef(0);
+
+      useEffect(() => {
+        if(!debouncedQuery) { setResults([]); totalResultsRef.current = 0; return; }
+        fetchResults(debouncedQuery, page);
+      }, [debouncedQuery, page]);
+
+      async function fetchResults(q, p=1){
+        setLoading(true); setError(null);
+        try{
+          if(OMDB_API_KEY){
+            const res = await axios.get('https://www.omdbapi.com/', {
+              params: { apikey: OMDB_API_KEY, s: q, page: p }
+            });
+            
+            if(res.data.Response === 'True'){
+              setResults(res.data.Search || []);
+              totalResultsRef.current = Number(res.data.totalResults) || 0;
+            } else {
+              setResults([]);
+              totalResultsRef.current = 0;
+              setError(res.data.Error || 'No results');
+            }
+          } else {
+            const res = await axios.get(`https://api.tvmaze.com/search/shows?q=${encodeURIComponent(q)}`);
+            const mapped = res.data.map(item => ({
+              imdbID: item.show.id,
+              Title: item.show.name,
+              Year: item.show.premiered ? item.show.premiered.split('-')[0] : 'N/A',
+              Poster: item.show.image ? item.show.image.medium : null,
+              Type: 'show'
+            }));
+            setResults(mapped);
+            totalResultsRef.current = mapped.length;
+          }
+        }catch(e){
+          console.error(e);
+          setError('Network error');
+        }finally{ setLoading(false); }
+      }
+
+      function onSearchSubmit(e){
+        e?.preventDefault();
+        setPage(1);
+      }
+
+      const totalPages = Math.max(1, Math.ceil((totalResultsRef.current || results.length) / 10));
+
+      return (
+        <div className="container">
+          <header>
+            <div style={{flex:1}}>
+              <h1>Movie / Show Search — Pure React (no build tools)</h1>
+              <div className="small hint">Type a title and press Enter or click Search. Uses OMDb if you add an API key, otherwise TVMaze fallback.</div>
+            </div>
+          </header>
+
+          <form className="search-bar" onSubmit={onSearchSubmit}>
+            <input
+              type="search"
+              placeholder="Search movies or shows... e.g. inception"
+              value={query}
+              onChange={e => setQuery(e.target.value)}
+              aria-label="Search"
+            />
+            <button type="submit">Search</button>
+          </form>
+
+          <div className="footer">
+            <div className="hint">{loading ? 'Searching...' : (error ? `Error: ${error}` : `${totalResultsRef.current || results.length} results`)}</div>
+            <div className="page-controls">
+              <button onClick={() => setPage(p => Math.max(1, p-1))} disabled={page<=1}>Prev</button>
+              <div className="small" style={{alignSelf:'center'}}>Page {page} / {totalPages}</div>
+              <button onClick={() => setPage(p => Math.min(totalPages, p+1))} disabled={page>=totalPages}>Next</button>
+            </div>
+          </div>
+
+          <main>
+            <div className="results">
+              {results.length === 0 && !loading && (
+                <div style={{gridColumn:'1/-1',textAlign:'center',padding:28}}>
+                  <div className="hint">No results yet — try "inception", "matrix", or "game of thrones".</div>
+                </div>
+              )}
+
+              {results.map(item => (
+                <article className="card" key={item.imdbID || item.id || item.Title}>
+                  <img className="poster" src={item.Poster || 'https://via.placeholder.com/300x450?text=No+Image'} alt={item.Title} />
+                  <div style={{fontWeight:700}}>{item.Title}</div>
+                  <div className="meta">{item.Year} • {item.Type || 'movie'}</div>
+                </article>
+              ))}
+            </div>
+          </main>
+
+          <section style={{marginTop:18,fontSize:13,color:'#475569'}}>
+            <strong>Step-by-step (what this file contains):</strong>
+            <ol>
+              <li>HTML skeleton and styles (top of file).</li>
+              <li>Load React, ReactDOM, Axios and Babel from CDNs.</li>
+              <li>React app in <code>type="text/babel"</code> block — so JSX works in browser.</li>
+              <li>Search input with debounce hook to avoid too many API calls.</li>
+              <li>Fetch from OMDb (if you provide a key) or TVMaze fallback.</li>
+              <li>Show results in responsive grid; simple pagination controls for OMDb pages.</li>
+            </ol>
+            <div style={{marginTop:8}} className="hint">Tip: For production remove Babel in-browser, bundle with a build tool, and hide your API key on a server.</div>
+          </section>
+
+        </div>
+      );
+    }
+
+    ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+    </script>
+  </body>
+</html>
